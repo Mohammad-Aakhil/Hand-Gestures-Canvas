@@ -1,0 +1,95 @@
+/* Material Symbols */
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Active Tool Styling */
+.active-tool {
+    background-color: rgba(230, 0, 88, 0.2);
+    color: #e60058 !important;
+    border-bottom: 2px solid #e60058;
+}
+
+/* Canvas Dot Grid Background */
+.canvas-dot-grid {
+    background-image: radial-gradient(#1a1a2e 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+
+/* Drawing Canvas - Full viewport behind UI */
+#drawingCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+    cursor: crosshair;
+}
+
+/* Gesture Debug Cursor */
+.gesture-cursor {
+    position: fixed;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: #e60058;
+    border: 2px solid white;
+    box-shadow: 0 0 10px rgba(230, 0, 88, 0.8), 0 0 20px rgba(230, 0, 88, 0.4);
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: opacity 0.1s ease;
+}
+
+.gesture-cursor.hidden {
+    opacity: 0;
+}
+
+.gesture-cursor.visible {
+    opacity: 1;
+}
+
+/* Webcam video styling */
+#webcamVideo {
+    transform: scaleX(-1); /* Mirror the video */
+}
+
+/* Gesture toggle button states */
+#toggleGestures.active {
+    background-color: rgba(230, 0, 88, 0.2);
+    color: #e60058 !important;
+}
+
+/* Tooltip animation */
+#gestureTooltip.show {
+    opacity: 1;
+}
+
+/* Smooth cursor for shape preview */
+.shape-preview {
+    position: fixed;
+    pointer-events: none;
+    z-index: 5;
+    border: 2px dashed rgba(255, 255, 255, 0.5);
+}
+
+/* Status indicator animations */
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+#statusDot.online {
+    background-color: #22c55e;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+#statusDot.offline {
+    background-color: #ef4444;
+}
+
+#statusDot.loading {
+    background-color: #eab308;
+    animation: pulse 1s ease-in-out infinite;
+}

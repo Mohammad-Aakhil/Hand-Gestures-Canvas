@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>AI Gesture Drawing Canvas</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet" />
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#e60058",
+                        "background-light": "#060613",
+                        "background-dark": "#060613",
+                    },
+                    fontFamily: {
+                        "display": ["Space Grotesk"]
+                    },
+                    borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+                },
+            },
+        }
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body class="bg-background-light dark:bg-background-dark font-display text-white overflow-hidden h-screen w-screen flex flex-col">
+    
+    <!-- Drawing Canvas (Behind everything) -->
+    <canvas id="drawingCanvas"></canvas>
+    
+    <!-- Gesture Debug Cursor -->
+    <div id="gestureCursor" class="gesture-cursor hidden"></div>
+
+    <!-- Top Navigation / Header -->
+    <header class="flex items-center justify-between px-8 py-4 bg-background-light/80 backdrop-blur-md border-b border-white/5 z-50">
+        <div class="flex items-center gap-3">
+            <div class="p-1.5 bg-primary/10 rounded-lg">
+                <span class="material-symbols-outlined text-primary text-2xl">gesture</span>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight">AI GESTURE <span class="text-primary">CANVAS</span></h1>
+                <p class="text-[10px] uppercase tracking-[0.2em] text-white/40 leading-none">Presentation Mode Active</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-6">
+            <div id="trackingStatus" class="flex items-center gap-2 px-3 py-1.5 bg-white/5 rounded-full border border-white/10">
+                <div id="statusDot" class="size-2 bg-yellow-500 rounded-full"></div>
+                <span id="statusText" class="text-xs font-medium text-white/70 tracking-wide">INITIALIZING...</span>
+            </div>
+            <div class="flex gap-2">
+                <button id="toggleGestures" class="p-2 hover:bg-white/5 rounded-lg transition-colors text-white/60 hover:text-white" title="Toggle Gesture Control">
+                    <span class="material-symbols-outlined">pan_tool</span>
+                </button>
+                <button class="p-2 hover:bg-white/5 rounded-lg transition-colors text-white/60 hover:text-white">
+                    <span class="material-symbols-outlined">settings</span>
+                </button>
+                <button class="p-2 hover:bg-white/5 rounded-lg transition-colors text-white/60 hover:text-white">
+                    <span class="material-symbols-outlined">share</span>
+                </button>
+                <button class="flex items-center gap-2 px-4 py-2 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-all uppercase tracking-wider">
+                    <span class="material-symbols-outlined text-sm">present_to_all</span>
+                    Go Live
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="relative flex-1 overflow-hidden group">
+        <!-- Canvas Dot Grid Background -->
+        <div class="absolute inset-0 canvas-dot-grid pointer-events-none"></div>
+
+        <!-- Floating Toolbar -->
+        <div id="toolbar" class="absolute top-8 left-1/2 -translate-x-1/2 flex items-center gap-1 p-1.5 bg-black/40 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl z-40">
+            <button data-tool="pen" class="tool-btn flex flex-col items-center justify-center size-14 rounded-lg active-tool transition-all">
+                <span class="material-symbols-outlined">edit</span>
+                <span class="text-[9px] mt-0.5 font-bold uppercase tracking-tighter">Pen</span>
+            </button>
+            <button data-tool="rectangle" class="tool-btn flex flex-col items-center justify-center size-14 rounded-lg text-white/50 hover:text-white hover:bg-white/5 transition-all">
+                <span class="material-symbols-outlined">rectangle</span>
+                <span class="text-[9px] mt-0.5 font-bold uppercase tracking-tighter">Shape</span>
+            </button>
+            <button data-tool="circle" class="tool-btn flex flex-col items-center justify-center size-14 rounded-lg text-white/50 hover:text-white hover:bg-white/5 transition-all">
+                <span class="material-symbols-outlined">circle</span>
+                <span class="text-[9px] mt-0.5 font-bold uppercase tracking-tighter">Circle</span>
+            </button>
+            <div class="w-px h-8 bg-white/10 mx-1"></div>
+            <button data-tool="magic" class="tool-btn flex flex-col items-center justify-center size-14 rounded-lg text-white/50 hover:text-white hover:bg-white/5 transition-all">
+                <span class="material-symbols-outlined">auto_fix_normal</span>
+                <span class="text-[9px] mt-0.5 font-bold uppercase tracking-tighter">Magic</span>
+            </button>
+            <button data-tool="eraser" class="tool-btn flex flex-col items-center justify-center size-14 rounded-lg text-white/50 hover:text-white hover:bg-white/5 transition-all">
+                <span class="material-symbols-outlined">ink_eraser</span>
+                <span class="text-[9px] mt-0.5 font-bold uppercase tracking-tighter">Eraser</span>
+            </button>
+            <div class="w-px h-8 bg-white/10 mx-1"></div>
+            <button id="clearBtn" class="flex flex-col items-center justify-center size-14 rounded-lg text-primary hover:bg-primary/10 transition-all">
+                <span class="material-symbols-outlined">delete</span>
+                <span class="text-[9px] mt-0.5 font-bold uppercase tracking-tighter">Clear</span>
+            </button>
+        </div>
+
+        <!-- Gesture Recognition PIP (Webcam Preview) -->
+        <div id="pipContainer" class="absolute bottom-8 right-8 w-64 aspect-video bg-black rounded-xl border border-white/20 shadow-2xl overflow-hidden group/pip z-40">
+            <div class="relative w-full h-full">
+                <!-- Webcam Video Feed -->
+                <video id="webcamVideo" class="absolute inset-0 w-full h-full object-cover grayscale contrast-125" autoplay muted playsinline></video>
+                
+                <!-- Fallback placeholder -->
+                <div id="webcamPlaceholder" class="absolute inset-0 bg-neutral-900 flex items-center justify-center">
+                    <span class="material-symbols-outlined text-white/20 text-4xl">videocam_off</span>
+                </div>
+
+                <!-- Hand Tracking Overlay SVG -->
+                <svg id="handOverlay" class="absolute inset-0 w-full h-full pointer-events-none"></svg>
+
+                <!-- PIP Controls -->
+                <div class="absolute top-2 left-2 flex gap-1">
+                    <div id="feedLabel" class="px-1.5 py-0.5 bg-primary rounded text-[8px] font-bold text-white uppercase tracking-wider shadow-lg">Live Feed</div>
+                </div>
+                <div class="absolute inset-0 bg-primary/5 opacity-0 group-hover/pip:opacity-100 transition-opacity flex items-center justify-center">
+                    <button id="expandPip" class="p-2 bg-black/60 rounded-full text-white backdrop-blur-sm border border-white/20">
+                        <span class="material-symbols-outlined">open_in_full</span>
+                    </button>
+                </div>
+            </div>
+            <!-- Tracking Status Info -->
+            <div class="absolute bottom-0 inset-x-0 p-2 bg-gradient-to-t from-black to-transparent flex justify-between items-end">
+                <div class="flex flex-col">
+                    <span class="text-[8px] font-bold text-white/50 tracking-widest uppercase">Gesture detected</span>
+                    <span id="gestureLabel" class="text-[10px] font-bold text-primary tracking-wide uppercase">None</span>
+                </div>
+                <div id="confidenceLabel" class="text-[8px] font-mono text-white/30">--% CONFIDENCE</div>
+            </div>
+        </div>
+
+        <!-- Side Actions / Shortcuts -->
+        <div class="absolute left-8 bottom-8 flex flex-col gap-3 z-40">
+            <div class="flex flex-col gap-1 p-4 bg-white/5 backdrop-blur-md rounded-xl border border-white/10">
+                <p class="text-[10px] font-bold text-white/40 uppercase tracking-widest mb-2">Shortcuts</p>
+                <div class="flex items-center gap-3">
+                    <kbd class="px-2 py-1 bg-white/10 rounded border border-white/10 text-[10px] font-mono text-white/60">P</kbd>
+                    <span class="text-xs text-white/80">Pen Tool</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <kbd class="px-2 py-1 bg-white/10 rounded border border-white/10 text-[10px] font-mono text-white/60">E</kbd>
+                    <span class="text-xs text-white/80">Eraser</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <kbd class="px-2 py-1 bg-white/10 rounded border border-white/10 text-[10px] font-mono text-white/60">C</kbd>
+                    <span class="text-xs text-white/80">Clear Canvas</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <kbd class="px-2 py-1 bg-white/10 rounded border border-white/10 text-[10px] font-mono text-white/60">Z</kbd>
+                    <span class="text-xs text-white/80">Undo Stroke</span>
+                </div>
+            </div>
+            <button class="flex items-center gap-3 px-4 py-3 bg-white/5 hover:bg-white/10 backdrop-blur-md border border-white/10 rounded-xl transition-all">
+                <span class="material-symbols-outlined text-white/60">layers</span>
+                <span class="text-sm font-medium">Manage Layers</span>
+            </button>
+        </div>
+
+        <!-- Center Tooltip (Appears when gesture switches) -->
+        <div id="gestureTooltip" class="absolute bottom-12 left-1/2 -translate-x-1/2 px-6 py-2 bg-primary/20 border border-primary/40 rounded-full text-white text-sm font-medium tracking-wide backdrop-blur-md pointer-events-none opacity-0 transition-opacity z-50">
+            Switched to <span id="tooltipTool" class="font-bold text-primary">Pen</span>
+        </div>
+    </main>
+
+    <!-- Bottom Footer / State -->
+    <footer class="flex items-center justify-between px-8 py-3 bg-background-light border-t border-white/5 text-[10px] tracking-widest uppercase font-bold text-white/40 z-50">
+        <div class="flex items-center gap-8">
+            <div class="flex items-center gap-2">
+                <span class="size-1.5 bg-primary rounded-full"></span>
+                <span id="canvasSize">Canvas --</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="size-1.5 bg-white/20 rounded-full"></span>
+                <span id="latencyDisplay">Latency: --ms</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <span>Powered by MediaPipe</span>
+            <div class="h-3 w-px bg-white/10"></div>
+            <span>v1.0.0</span>
+        </div>
+    </footer>
+
+    <!-- JavaScript Modules -->
+    <script src="js/canvas.js"></script>
+    <script src="js/toolbar.js"></script>
+    <script src="js/camera.js"></script>
+    <script src="js/gestures.js"></script>
+    <script src="js/main.js"></script>
+</body>
+
+</html>
