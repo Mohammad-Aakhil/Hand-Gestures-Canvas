@@ -7,6 +7,8 @@ import { ElasticStringsEffect } from './strings/ElasticStringsEffect.js';
  * full shape) and register it here.
  *
  * `backdrop` is the camera brightness behind the effect (0 = black, 1 = full).
+ * `needsCamera` effects show a "turn on your camera" prompt when there's no
+ * picture, with `cameraReason` explaining why.
  */
 export const EFFECTS = [
     {
@@ -26,6 +28,8 @@ export const EFFECTS = [
         id: 'strings',
         name: 'Elastic Strings',
         backdrop: 0.85,
+        needsCamera: true,
+        cameraReason: 'It follows both of your hands to spin the strings.',
         create: () => new ElasticStringsEffect(),
         help: [
             ['Raise both hands', 'so the camera can see them'],

@@ -3,13 +3,23 @@ import { Camera, CircleQuestionMark, Volume2, VolumeX } from 'lucide-react';
 import { EFFECTS } from './effects/index.js';
 import { useHandEngine } from './engine/useHandEngine.js';
 import { setMuted, unlockAudio } from './lib/sound.js';
+import CameraPrompt from './components/CameraPrompt.jsx';
 import DrawingToolbar from './components/DrawingToolbar.jsx';
 import HelpPanel from './components/HelpPanel.jsx';
 import IconButton from './components/IconButton.jsx';
 import StartScreen from './components/StartScreen.jsx';
+import TrackingTip from './components/TrackingTip.jsx';
 
 // Dev only: `?demo` drives the effects with synthetic hands instead of a camera.
 const DEMO = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo');
+
+function drawHint({ camera, status }) {
+    if (DEMO || camera === 'live') return 'Point to draw  ·  Open hand to lift the pen  ·  Pinch to press buttons';
+    if (camera === 'blank') return "Your camera picture is black. Check it isn't covered or switched off. The mouse still works.";
+    if (status === 'starting') return 'Starting camera…';
+    if (status === 'error') return "Couldn't start the camera. Drawing with the mouse.";
+    return 'Drawing with the mouse. Turn on the camera to draw with your hand.';
+}
 
 export default function App() {
     const videoRef = useRef(null);
@@ -18,7 +28,7 @@ export default function App() {
     const [instances] = useState(() => Object.fromEntries(EFFECTS.map((e) => [e.id, e.create()])));
     const [modeId, setModeId] = useState('draw');
     const [showHelp, setShowHelp] = useState(false);
-    const [skippedCamera, setSkippedCamera] = useState(false);
+    const [skippedIntro, setSkippedIntro] = useState(false);
     const [muted, setMutedState] = useState(false);
 
     const entry = EFFECTS.find((e) => e.id === modeId);
@@ -28,7 +38,7 @@ export default function App() {
         effectRef.current = effect;
     }, [effect]);
 
-    const { status, error, start } = useHandEngine({ videoRef, canvasRef, effectRef, demo: DEMO });
+    const { status, error, camera, tip, hasStarted, start } = useHandEngine({ videoRef, canvasRef, effectRef, demo: DEMO });
 
     const startCamera = useCallback(() => {
         unlockAudio();
@@ -48,13 +58,17 @@ export default function App() {
     const onPointerMove = (e) => effect.onPointerMove?.(e.clientX, e.clientY);
     const onPointerUp = (e) => effect.onPointerUp?.(e.clientX, e.clientY);
 
-    const running = status === 'running' || DEMO;
+    const showIntro = !DEMO && !hasStarted && !skippedIntro;
+    const cameraLive = camera === 'live';
+    const showCameraPrompt = entry.needsCamera && !DEMO && !showIntro && !cameraLive;
+    // The prompt has its own button; elsewhere offer a small one in the top bar.
+    const showCameraButton = !DEMO && !showIntro && !showCameraPrompt && camera === 'off' && status !== 'starting';
 
     return (
         <div className="app">
             <video
                 ref={videoRef}
-                className={`backdrop${running ? ' is-live' : ''}`}
+                className={`backdrop${cameraLive ? ' is-live' : ''}`}
                 style={{ '--backdrop': entry.backdrop }}
                 playsInline
                 muted
@@ -88,9 +102,7 @@ export default function App() {
                     {modeId === 'draw' && <DrawingToolbar effect={instances.draw} />}
 
                     <div className="topbar-actions glass" data-hand-zone>
-                        {!running && skippedCamera && (
-                            <IconButton icon={Camera} label="Turn on camera" onClick={startCamera} />
-                        )}
+                        {showCameraButton && <IconButton icon={Camera} label="Turn on camera" onClick={startCamera} />}
                         <IconButton
                             icon={muted ? VolumeX : Volume2}
                             label={muted ? 'Unmute sounds' : 'Mute sounds'}
@@ -100,24 +112,26 @@ export default function App() {
                     </div>
                 </header>
 
-                {modeId === 'draw' && (
-                    <p className="gesture-hint">
-                        {running
-                            ? 'Point to draw  ·  Open hand to lift the pen  ·  Pinch to press buttons'
-                            : 'Drawing with the mouse. Turn on the camera to draw with your hand.'}
-                    </p>
+                {showCameraPrompt && (
+                    <CameraPrompt
+                        effectName={entry.name}
+                        reason={entry.cameraReason}
+                        status={status}
+                        camera={camera}
+                        error={error}
+                        onStart={startCamera}
+                    />
                 )}
+
+                {cameraLive && !showHelp && <TrackingTip tip={tip} />}
+
+                {modeId === 'draw' && <p className="gesture-hint">{drawHint({ camera, status })}</p>}
             </div>
 
             {showHelp && <HelpPanel effect={entry} onClose={closeHelp} />}
 
-            {!running && !skippedCamera && (
-                <StartScreen
-                    status={status}
-                    error={error}
-                    onStart={startCamera}
-                    onSkip={() => setSkippedCamera(true)}
-                />
+            {showIntro && (
+                <StartScreen status={status} error={error} onStart={startCamera} onSkip={() => setSkippedIntro(true)} />
             )}
         </div>
     );
