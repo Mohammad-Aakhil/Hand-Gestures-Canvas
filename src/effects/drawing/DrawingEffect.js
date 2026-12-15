@@ -1,14 +1,15 @@
 import { drawSkeleton } from '../../engine/drawHands.js';
 import { drawStroke, eraserRadius, isMeaningful, MIN_POINT_STEP, strokeHit, trimTrail } from './strokes.js';
 
-export const BRUSH_COLORS = ['#ff3df2', '#3df5ff', '#7dff6b', '#ffd43d', '#ff6b3d', '#ffffff'];
+// Apple's dark-mode system colors: white, blue, green, yellow, orange, pink.
+export const BRUSH_COLORS = ['#f5f5f7', '#0a84ff', '#30d158', '#ffd60a', '#ff9f0a', '#ff375f'];
 export const BRUSH_SIZES = [
     { id: 'small', label: 'Thin', value: 4 },
     { id: 'medium', label: 'Medium', value: 8 },
     { id: 'large', label: 'Thick', value: 16 },
 ];
 
-const EXPORT_BACKGROUND = '#0b0b10';
+const EXPORT_BACKGROUND = '#000000';
 
 /**
  * Air drawing. Point your index finger to draw; any other hand shape lifts

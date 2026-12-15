@@ -93,7 +93,7 @@ export function tracePath(ctx, stroke) {
     ctx.lineTo(end.x, end.y);
 }
 
-/** Neon look: a blurred colored stroke with a thin bright core. */
+/** A clean, solid stroke with a soft glow of its own color. */
 export function drawStroke(ctx, stroke, dpr = 1) {
     if (stroke.tool !== 'pen' && stroke.points.length < 2) return;
     ctx.save();
@@ -103,14 +103,9 @@ export function drawStroke(ctx, stroke, dpr = 1) {
     tracePath(ctx, stroke);
     ctx.shadowColor = stroke.color;
     // shadowBlur ignores the canvas transform, so scale it for high-DPI screens.
-    ctx.shadowBlur = stroke.size * 2.2 * dpr;
+    ctx.shadowBlur = stroke.size * 1.2 * dpr;
     ctx.strokeStyle = stroke.color;
     ctx.lineWidth = stroke.size;
-    ctx.stroke();
-
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.lineWidth = Math.max(1, stroke.size * 0.35);
     ctx.stroke();
     ctx.restore();
 }
